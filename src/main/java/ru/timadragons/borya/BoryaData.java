@@ -10,25 +10,56 @@ public class BoryaData {
     private int speedLevel = 1;
     private int combatLevel = 1;
     private int backpackLevel = 1;
+    private String workMode = "FOLLOW";
     private List<ItemStack> backpackItems = new ArrayList<>();
 
     public BoryaData(int index) {
         this.index = index;
     }
 
-    public int getIndex() { return index; }
+    public int getIndex() {
+        return index;
+    }
 
-    public int getHealthLevel() { return healthLevel; }
-    public void setHealthLevel(int healthLevel) { this.healthLevel = healthLevel; }
+    public int getHealthLevel() {
+        return healthLevel;
+    }
 
-    public int getSpeedLevel() { return speedLevel; }
-    public void setSpeedLevel(int speedLevel) { this.speedLevel = speedLevel; }
+    public void setHealthLevel(int healthLevel) {
+        this.healthLevel = Math.max(1, healthLevel);
+    }
 
-    public int getCombatLevel() { return combatLevel; }
-    public void setCombatLevel(int combatLevel) { this.combatLevel = combatLevel; }
+    public int getSpeedLevel() {
+        return speedLevel;
+    }
 
-    public int getBackpackLevel() { return backpackLevel; }
-    public void setBackpackLevel(int backpackLevel) { this.backpackLevel = backpackLevel; }
+    public void setSpeedLevel(int speedLevel) {
+        this.speedLevel = Math.max(1, speedLevel);
+    }
+
+    public int getCombatLevel() {
+        return combatLevel;
+    }
+
+    public void setCombatLevel(int combatLevel) {
+        this.combatLevel = Math.max(1, combatLevel);
+    }
+
+    public int getBackpackLevel() {
+        return backpackLevel;
+    }
+
+    public void setBackpackLevel(int backpackLevel) {
+        this.backpackLevel = Math.max(1, backpackLevel);
+    }
+
+    public String getWorkMode() {
+        return workMode;
+    }
+
+    public void setWorkMode(String workMode) {
+        this.workMode = (workMode != null) ? workMode : "FOLLOW";
+    }
 
     public int getTotalLevel() {
         return healthLevel + speedLevel + combatLevel + backpackLevel - 3;
@@ -40,6 +71,11 @@ public class BoryaData {
         return 9;
     }
 
-    public List<ItemStack> getBackpackItems() { return backpackItems; }
-    public void setBackpackItems(List<ItemStack> backpackItems) { this.backpackItems = backpackItems; }
+    public List<ItemStack> getBackpackItems() {
+        return backpackItems;
+    }
+
+    public void setBackpackItems(List<ItemStack> backpackItems) {
+        this.backpackItems = (backpackItems != null) ? backpackItems : new ArrayList<>();
+    }
 }
