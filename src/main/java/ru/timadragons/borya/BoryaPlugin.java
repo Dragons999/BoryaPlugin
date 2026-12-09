@@ -10,8 +10,8 @@ public class BoryaPlugin extends JavaPlugin {
         this.manager = new BoryaManager(this);
         this.manager.registerRecipe();
 
-        if (getCommand("borya") != null) {
-            getCommand("borya").setExecutor(new BoryaCommand(manager));
+        if (getCommand("боря") != null) {
+            getCommand("боря").setExecutor(new BoryaCommand(manager));
         }
 
         getServer().getPluginManager().registerEvents(new BoryaListener(manager), this);
