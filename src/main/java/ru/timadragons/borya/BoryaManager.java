@@ -8,10 +8,11 @@ import org.bukkit.entity.Cat;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.Collections;
-import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class BoryaManager {
@@ -59,6 +60,10 @@ public class BoryaManager {
         }
     }
 
+    public boolean isSummonItem(ItemStack item) {
+        return false;
+    }
+
     public void summonNewBorya(Player player) {
         if (player != null) {
             spawnBorya(player.getLocation(), player);
@@ -74,16 +79,12 @@ public class BoryaManager {
     public void despawnAllForPlayer(UUID playerId) {
     }
 
-    public List<Cat> getPlayerBoryas(UUID playerId) {
-        return Collections.emptyList();
+    public Map<Integer, BoryaData> getPlayerBoryas(UUID playerId) {
+        return Collections.emptyMap();
     }
 
-    public Cat getBorya(UUID playerId, int index) {
-        List<Cat> list = getPlayerBoryas(playerId);
-        if (index >= 0 && index < list.size()) {
-            return list.get(index);
-        }
-        return null;
+    public BoryaData getBorya(UUID playerId, int index) {
+        return getPlayerBoryas(playerId).get(index);
     }
 
     public void openBackpack(Player player, int index) {
@@ -107,4 +108,5 @@ public class BoryaManager {
 
     public void despawnAll() {
     }
-}
+                                             }
+
