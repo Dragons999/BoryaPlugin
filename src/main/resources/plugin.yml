@@ -1,0 +1,10 @@
+name: BoryaPlugin
+version: 1.0.0
+main: ru.timadragons.borya.BoryaPlugin
+api-version: '1.21'
+author: TimaDragons
+commands:
+  borya:
+    description: Меню управления и прокачки Борь (1-5)
+    usage: /borya [1-5]
+    
