@@ -7,7 +7,12 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Cat;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
 
 public class BoryaManager {
 
@@ -52,5 +57,54 @@ public class BoryaManager {
         if (instance != null) {
             instance.setBaseValue(value);
         }
+    }
+
+    public void summonNewBorya(Player player) {
+        if (player != null) {
+            spawnBorya(player.getLocation(), player);
+        }
+    }
+
+    public void spawnAllForPlayer(Player player) {
+        if (player != null) {
+            spawnBorya(player.getLocation(), player);
+        }
+    }
+
+    public void despawnAllForPlayer(UUID playerId) {
+    }
+
+    public List<Cat> getPlayerBoryas(UUID playerId) {
+        return Collections.emptyList();
+    }
+
+    public Cat getBorya(UUID playerId, int index) {
+        List<Cat> list = getPlayerBoryas(playerId);
+        if (index >= 0 && index < list.size()) {
+            return list.get(index);
+        }
+        return null;
+    }
+
+    public void openBackpack(Player player, int index) {
+    }
+
+    public Cat spawnCat(Player player, BoryaData data) {
+        if (player == null) {
+            return null;
+        }
+        return spawnBorya(player.getLocation(), player);
+    }
+
+    public void openUpgradeMenu(Player player, int index) {
+    }
+
+    public void saveBackpack(Player player, int index, Inventory inventory) {
+    }
+
+    public void registerRecipe() {
+    }
+
+    public void despawnAll() {
     }
 }
