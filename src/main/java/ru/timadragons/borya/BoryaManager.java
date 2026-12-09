@@ -465,4 +465,279 @@ public class BoryaManager {
                 int canAdd = slotItem.getMaxStackSize() - slotItem.getAmount();
                 int toAdd = Math.min(canAdd, remaining.getAmount());
                 slotItem.setAmount(slotItem.getAmount() + toAdd);
-                remaining.setAmount(remaining.getA
+                                remaining.setAmount(remaining.getAmount() - toAdd);
+                if (remaining.getAmount() <= 0) {
+                    saveAllData();
+                    return;
+                }
+            }
+        }
+
+        for (int i = 0; i < maxSlots; i++) {
+            ItemStack slotItem = items.get(i);
+            if (slotItem == null || slotItem.getType() == Material.AIR) {
+                items.set(i, remaining);
+                saveAllData();
+                return;
+            }
+        }
+
+        if (fallbackLoc != null && fallbackLoc.getWorld() != null && remaining.getAmount() > 0) {
+            fallbackLoc.getWorld().dropItemNaturally(fallbackLoc, remaining);
+        }
+    }
+
+    public void spawnAllForPlayer(Player player) {
+        if (player == null) return;
+        Map<Integer, BoryaData> map = playerBoryas.get(player.getUniqueId());
+        if (map == null || map.isEmpty()) return;
+        for (BoryaData data : map.values()) {
+            spawnCat(player, data);
+        }
+    }
+
+    private void despawnSingleCat(UUID playerId, int index) {
+        Map<Integer, UUID> entities = activeCatEntities.get(playerId);
+        if (entities == null) return;
+        UUID entityId = entities.remove(index);
+        if (entityId != null) {
+            Entity entity = Bukkit.getEntity(entityId);
+            if (entity != null && entity.isValid()) {
+                entity.remove();
+            }
+        }
+    }
+
+    public void despawnAllForPlayer(UUID playerId) {
+        if (playerId == null) return;
+        Map<Integer, UUID> entities = activeCatEntities.remove(playerId);
+        if (entities != null) {
+            for (UUID entityId : entities.values()) {
+                Entity entity = Bukkit.getEntity(entityId);
+                if (entity != null && entity.isValid()) {
+                    entity.remove();
+                }
+            }
+        }
+        saveAllData();
+    }
+
+    public void despawnAll() {
+        for (UUID playerId : new ArrayList<>(activeCatEntities.keySet())) {
+            despawnAllForPlayer(playerId);
+        }
+        saveAllData();
+    }
+
+    public Map<Integer, BoryaData> getPlayerBoryas(UUID playerId) {
+        return playerBoryas.getOrDefault(playerId, Collections.emptyMap());
+    }
+
+    public BoryaData getBorya(UUID playerId, int index) {
+        return getPlayerBoryas(playerId).get(index);
+    }
+
+    public void openUpgradeMenu(Player player, int index) {
+        if (player == null) return;
+        BoryaData data = getBorya(player.getUniqueId(), index);
+        if (data == null) {
+            player.sendMessage(ChatColor.RED + "У тебя нет Бори #" + index + "! Сначала призови его ошейником призыва.");
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            return;
+        }
+
+        Inventory menu = Bukkit.createInventory(null, 27, ChatColor.DARK_PURPLE + "Прокачка Бори #" + index);
+
+        ItemStack filler = createMenuItem(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < 27; i++) {
+            menu.setItem(i, filler);
+        }
+
+        menu.setItem(10, createMenuItem(
+                Material.GOLDEN_APPLE,
+                ChatColor.RED + "Здоровье " + ChatColor.GRAY + "[Ур. " + data.getHealthLevel() + "]",
+                ChatColor.GRAY + "Текущее HP: " + ChatColor.WHITE + (20 + (data.getHealthLevel() - 1) * 10),
+                ChatColor.YELLOW + "Цена: " + (data.getHealthLevel() * 3) + " ур. опыта",
+                ChatColor.GREEN + "Нажми, чтобы улучшить!"
+        ));
+
+        menu.setItem(12, createMenuItem(
+                Material.FEATHER,
+                ChatColor.AQUA + "Скорость " + ChatColor.GRAY + "[Ур. " + data.getSpeedLevel() + "]",
+                ChatColor.GRAY + "Бонус скорости: " + ChatColor.WHITE + "+" + ((data.getSpeedLevel() - 1) * 15) + "%",
+                ChatColor.YELLOW + "Цена: " + (data.getSpeedLevel() * 3) + " ур. опыта",
+                ChatColor.GREEN + "Нажми, чтобы улучшить!"
+        ));
+
+        menu.setItem(14, createMenuItem(
+                Material.IRON_SWORD,
+                ChatColor.GOLD + "Бой и урон " + ChatColor.GRAY + "[Ур. " + data.getCombatLevel() + "]",
+                ChatColor.GRAY + "Доп. урон: " + ChatColor.WHITE + "+" + ((data.getCombatLevel() - 1) * 2.5),
+                ChatColor.YELLOW + "Цена: " + (data.getCombatLevel() * 4) + " ур. опыта",
+                ChatColor.GREEN + "Нажми, чтобы улучшить!"
+        ));
+
+        menu.setItem(16, createMenuItem(
+                Material.BUNDLE,
+                ChatColor.LIGHT_PURPLE + "Размер рюкзака " + ChatColor.GRAY + "[Ур. " + data.getBackpackLevel() + "]",
+                ChatColor.GRAY + "Слотов сейчас: " + ChatColor.WHITE + data.getBackpackSize(),
+                ChatColor.YELLOW + "Цена: " + (data.getBackpackLevel() * 5) + " ур. опыта",
+                ChatColor.GREEN + "Нажми, чтобы улучшить!"
+        ));
+
+        String mode = data.getWorkMode();
+
+        menu.setItem(19, createMenuItem(
+                Material.LEAD,
+                ChatColor.GREEN + "Следовать " + ("FOLLOW".equals(mode) ? ChatColor.YELLOW + "[АКТИВЕН]" : ""),
+                ChatColor.GRAY + "Команда: /боря " + index + " стоп"
+        ));
+
+        menu.setItem(20, createMenuItem(
+                Material.IRON_AXE,
+                ChatColor.GOLD + "Рубить дерево " + ("WOOD".equals(mode) ? ChatColor.YELLOW + "[АКТИВЕН]" : ""),
+                ChatColor.GRAY + "Команда: /боря " + index + " дерево"
+        ));
+
+        menu.setItem(21, createMenuItem(
+                Material.COOKED_COD,
+                ChatColor.GREEN + "Покушать сейчас",
+                ChatColor.GRAY + "Съесть еду из рюкзака • /боря " + index + " покушать"
+        ));
+
+        menu.setItem(22, createMenuItem(
+                Material.CHEST,
+                ChatColor.GREEN + "" + ChatColor.BOLD + "Открыть рюкзак Бори #" + index,
+                ChatColor.GRAY + "Слотов: " + ChatColor.WHITE + data.getBackpackSize()
+        ));
+
+        menu.setItem(24, createMenuItem(
+                Material.IRON_PICKAXE,
+                ChatColor.AQUA + "Добывать руду " + ("MINE".equals(mode) ? ChatColor.YELLOW + "[АКТИВЕН]" : ""),
+                ChatColor.GRAY + "Команда: /боря " + index + " руда"
+        ));
+
+        menu.setItem(25, createMenuItem(
+                Material.HOPPER,
+                ChatColor.LIGHT_PURPLE + "Собирать лут " + ("GATHER".equals(mode) ? ChatColor.YELLOW + "[АКТИВЕН]" : ""),
+                ChatColor.GRAY + "Команда: /боря " + index + " лут"
+        ));
+
+        player.openInventory(menu);
+    }
+
+    public void openBackpack(Player player, int index) {
+        if (player == null) return;
+        BoryaData data = getBorya(player.getUniqueId(), index);
+        if (data == null) {
+            player.sendMessage(ChatColor.RED + "Боря #" + index + " не найден!");
+            return;
+        }
+
+        int size = data.getBackpackSize();
+        Inventory backpack = Bukkit.createInventory(null, size, ChatColor.DARK_PURPLE + "Рюкзак Бори #" + index);
+
+        List<ItemStack> savedItems = data.getBackpackItems();
+        for (int i = 0; i < Math.min(size, savedItems.size()); i++) {
+            ItemStack item = savedItems.get(i);
+            if (item != null && item.getType() != Material.AIR) {
+                backpack.setItem(i, item);
+            }
+        }
+
+        player.openInventory(backpack);
+        player.playSound(player.getLocation(), Sound.BLOCK_CHEST_OPEN, 0.8f, 1.2f);
+    }
+
+    public void saveBackpack(Player player, int index, Inventory inventory) {
+        if (player == null || inventory == null) return;
+        BoryaData data = getBorya(player.getUniqueId(), index);
+        if (data == null) return;
+
+        List<ItemStack> items = new ArrayList<>();
+        for (int i = 0; i < inventory.getSize(); i++) {
+            items.add(inventory.getItem(i));
+        }
+        data.setBackpackItems(items);
+        saveAllData();
+    }
+
+    private ItemStack createMenuItem(Material material, String name, String... loreLines) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(name);
+            if (loreLines.length > 0) {
+                List<String> lore = new ArrayList<>();
+                Collections.addAll(lore, loreLines);
+                meta.setLore(lore);
+            }
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public void saveAllData() {
+        YamlConfiguration dataConfig = new YamlConfiguration();
+        for (Map.Entry<UUID, Map<Integer, BoryaData>> playerEntry : playerBoryas.entrySet()) {
+            String uuidStr = playerEntry.getKey().toString();
+            for (Map.Entry<Integer, BoryaData> boryaEntry : playerEntry.getValue().entrySet()) {
+                int index = boryaEntry.getKey();
+                BoryaData data = boryaEntry.getValue();
+                String path = "players." + uuidStr + "." + index;
+
+                dataConfig.set(path + ".healthLevel", data.getHealthLevel());
+                dataConfig.set(path + ".speedLevel", data.getSpeedLevel());
+                dataConfig.set(path + ".combatLevel", data.getCombatLevel());
+                dataConfig.set(path + ".backpackLevel", data.getBackpackLevel());
+                dataConfig.set(path + ".workMode", data.getWorkMode());
+                dataConfig.set(path + ".backpackItems", data.getBackpackItems());
+            }
+        }
+        try {
+            dataConfig.save(dataFile);
+        } catch (IOException e) {
+            plugin.getLogger().warning("Не удалось сохранить boryas.yml: " + e.getMessage());
+        }
+    }
+
+    private void loadAllData() {
+        if (!dataFile.exists()) return;
+        YamlConfiguration dataConfig = YamlConfiguration.loadConfiguration(dataFile);
+        ConfigurationSection playersSection = dataConfig.getConfigurationSection("players");
+        if (playersSection == null) return;
+
+        for (String uuidStr : playersSection.getKeys(false)) {
+            try {
+                UUID playerId = UUID.fromString(uuidStr);
+                ConfigurationSection boryasSection = playersSection.getConfigurationSection(uuidStr);
+                if (boryasSection == null) continue;
+
+                Map<Integer, BoryaData> map = new HashMap<>();
+                for (String indexStr : boryasSection.getKeys(false)) {
+                    int index = Integer.parseInt(indexStr);
+
+                    BoryaData data = new BoryaData(index);
+                    data.setHealthLevel(boryasSection.getInt(indexStr + ".healthLevel", 1));
+                    data.setSpeedLevel(boryasSection.getInt(indexStr + ".speedLevel", 1));
+                    data.setCombatLevel(boryasSection.getInt(indexStr + ".combatLevel", 1));
+                    data.setBackpackLevel(boryasSection.getInt(indexStr + ".backpackLevel", 1));
+                    data.setWorkMode(boryasSection.getString(indexStr + ".workMode", "FOLLOW"));
+
+                    List<?> rawList = boryasSection.getList(indexStr + ".backpackItems");
+                    if (rawList != null) {
+                        List<ItemStack> items = new ArrayList<>();
+                        for (Object obj : rawList) {
+                            items.add(obj instanceof ItemStack ? (ItemStack) obj : null);
+                        }
+                        data.setBackpackItems(items);
+                    }
+                    map.put(index, data);
+                }
+                playerBoryas.put(playerId, map);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+    }
+                }
+    
